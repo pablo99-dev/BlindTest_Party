@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<!--
+    BlindTest Party — Page de jeu (game.html)
+    ==========================================
+    Cours L3 Programmation Web — Université Sorbonne Paris Nord
+
+    Cette page contient :
+    - La structure HTML5 de l'interface de jeu (question, audio, réponse, classement, chat)
+    - Les éléments qui seront manipulés dynamiquement par script.js via JavaScript + jQuery
+
+    Le comportement dynamique est entièrement géré dans script.js.
+    Cette page HTML ne contient que la STRUCTURE (fond), pas la logique (script).
+-->
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+
+    <!-- Viewport pour le responsive design — nécessaire sur mobile -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>BlindTest Party — En jeu</title>
+
+    <!-- Feuille de style CSS externe (séparation fond/forme — cours CSS partie 3) -->
+    <link rel="stylesheet" href="style.css">
+
+    <!--
+        jQuery importé depuis le CDN officiel.
+        DOIT être importé avant script.js (qui utilise $).
+        (Cours jQuery partie 5 — slide 9)
+    -->
+    <script
+        src="https://code.jquery.com/jquery-3.7.1.min.js"
+        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+        crossorigin="anonymous">
+    </script>
+</head>
+<body>
+
+<!-- =============================================
+     PAGE DE JEU — Structure principale
+     ============================================= -->
+
+<!--
+    <div> conteneur de toute la page de jeu.
+    L'identifiant id="page-jeu" permet à JavaScript de vérifier
+    sur quelle page on se trouve au chargement (voir script.js).
+-->
+<div id="page-jeu">
+
+    <!-- ===== BARRE DU HAUT ===== -->
+    <!--
+        <header> sémantique HTML5 — en-tête de la section de jeu.
+        Affiche le pseudo du joueur, le titre et son score.
+        Les valeurs "..." sont remplacées dynamiquement par JavaScript.
+    -->
+    <header class="barre-haut">
+
+        <!-- Pseudo du joueur — rempli par JavaScript depuis localStorage -->
+        <div class="info-joueur">
+            Joueur : <strong id="affichage-pseudo">...</strong>
+        </div>
+
+        <!-- Titre de la page — on utilise h1 (unique par page) -->
+        <h1 class="titre-petit">BlindTest Party</h1>
+
+        <!-- Score en temps réel — mis à jour par JavaScript après chaque bonne réponse -->
+        <div class="info-score">
+            Score : <strong id="mon-score">0</strong> pts
+        </div>
+
+    </header>
+
+    <!-- ===== ZONE PRINCIPALE DU JEU ===== -->
+    <!--
+        <main> contient le contenu principal (une seule fois par page — HTML5).
+        Organisé en deux colonnes via CSS flexbox (voir style.css).
+    -->
+    <main class="zone-jeu">
+
+        <!-- ===== COLONNE GAUCHE : Question, audio, réponse ===== -->
+        <div class="colonne-jeu">
+
+            <!-- Carte de la question en cours -->
+            <section class="carte question-carte" aria-label="Question en cours">
+
+                <!-- En-tête de la carte : numéro de question + timer -->
+                <div class="question-header">
+
+                    <!-- Ex : "Question 2 / 5" — mis à jour par JavaScript -->
+                    <span id="numero-question">Question 1 / 5</span>
+
+                    <!-- Timer visuel : barre + compteur en secondes -->
+                    <div class="timer-container">
+                        <!--
+                            Barre de progression CSS.
+                            La largeur (width) est modifiée par JavaScript en % du temps restant.
+                            La classe "urgent" est ajoutée sous 10 secondes (CSS change la couleur).
+                        -->
+                        <div class="timer-barre">
+                            <div id="timer-fill" class="timer-fill"></div>
+                        </div>
+                        <!-- Compteur numérique — mis à jour chaque seconde par setInterval() -->
+                        <span id="timer-texte" class="timer-texte">30</span>
+                    </div>
+
+                </div><!-- fin .question-header -->
+
+                <!-- Lecteur audio HTML5 -->
+                <!--
+                    L'élément <audio> permet de lire un fichier son dans le navigateur.
+                    L'attribut controls affiche les boutons play/pause/volume.
+                    La source est changée dynamiquement par JavaScript à chaque question.
+                    (Cours HTML partie 2 — slide 79)
+                -->
+                <div class="audio-container">
+                    <p class="label-audio">Écoute l'extrait :</p>
+                    <audio id="lecteur-audio" controls>
+                        <!--
+                            La src est vide au départ.
+                            JavaScript remplacera l'attribut src à chaque nouvelle question.
+                        -->
+                        <source id="source-audio" src="" type="audio/mpeg">
+                        <!-- Message affiché si le navigateur ne supporte pas <audio> -->
+                        Ton navigateur ne supporte pas la lecture audio HTML5.
+                    </audio>
+                </div>
+
+                <!-- Zone de saisie de la réponse -->
+                <!--
+                    Le formulaire n'a pas d'action= car la soumission est gérée en JS.
+                    (Bonne pratique — cours PHP partie 6)
+                -->
+                <div class="zone-reponse">
+                    <label for="champ-reponse" class="label-reponse">Ta réponse :</label>
+                    <input
+                        type="text"
+                        id="champ-reponse"
+                        placeholder="Artiste ou titre de la chanson..."
+                        autocomplete="off"
+                    >
+                    <!--
+                        Bouton de validation.
+                        On n'utilise PAS onclick= directement ici (mauvaise pratique HTML).
+                        L'événement click est géré dans script.js avec addEventListener ou jQuery.
+                        (Cours JS partie 4 — méthode 3 : addEventListener)
+                    -->
+                    <button id="btn-valider" class="btn-primaire">
+                        Valider
+                    </button>
+                </div>
+
+                <!-- Zone de feedback — affichée après chaque réponse -->
+                <!--
+                    Masquée par défaut (style="display:none;").
+                    JavaScript la rend visible et lui donne une classe CSS (bonne-reponse ou mauvaise-reponse).
+                -->
+                <div id="feedback" class="feedback" style="display: none;">
+                    <!-- Contenu injecté dynamiquement par JavaScript -->
+                </div>
+
+            </section><!-- fin .question-carte -->
+
+            <!-- Carte des points gagnés ce tour — affichée temporairement -->
+            <div class="carte points-carte" id="points-manche" style="display: none;">
+                <p id="message-points"></p>
+            </div>
+
+        </div><!-- fin .colonne-jeu -->
+
+
+        <!-- ===== COLONNE DROITE : Classement en temps réel + Chat ===== -->
+        <div class="colonne-droite">
+
+            <!-- ===== CLASSEMENT EN TEMPS RÉEL ===== -->
+            <!--
+                Mis à jour toutes les 3 secondes par JavaScript (requête AJAX → server.php?action=classement).
+                Le serveur PHP lit scores.json et renvoie les scores triés en JSON.
+                (Cours PHP partie 6 — MySQL / fichiers JSON)
+            -->
+            <section class="carte classement-carte" aria-label="Classement">
+                <h3>Classement</h3>
+                <div id="tableau-classement">
+                    <!-- Contenu généré dynamiquement par chargerClassement() dans script.js -->
+                    <p class="chargement">Chargement...</p>
+                </div>
+            </section>
+
+            <!-- ===== CHAT EN TEMPS RÉEL ===== -->
+            <!--
+                Les joueurs peuvent s'envoyer des messages pendant la partie.
+                Fonctionnement :
+                - Lecture : requête GET toutes les 2 secondes → server.php?action=chat
+                - Envoi   : requête POST avec { pseudo, texte } → server.php?action=envoyerMessage
+                Le serveur PHP stocke les messages dans chat.json.
+            -->
+            <section class="carte chat-carte" aria-label="Chat entre joueurs">
+                <h3>Chat</h3>
+
+                <!-- Zone d'affichage des messages — scrollable -->
+                <div id="zone-messages" class="zone-messages">
+                    <!-- Messages chargés dynamiquement par chargerMessages() dans script.js -->
+                </div>
+
+                <!-- Formulaire d'envoi de message -->
+                <div class="chat-envoi">
+                    <input
+                        type="text"
+                        id="champ-message"
+                        placeholder="Écris un message..."
+                        maxlength="100"
+                        autocomplete="off"
+                    >
+                    <!--
+                        Le bouton d'envoi.
+                        L'événement click est attaché dans script.js (pas de onclick= ici).
+                    -->
+                    <button id="btn-chat" class="btn-chat">Envoyer</button>
+                </div>
+
+            </section><!-- fin .chat-carte -->
+
+        </div><!-- fin .colonne-droite -->
+
+    </main><!-- fin <main> -->
+
+
+    <!-- ===== ÉCRAN DE FIN DE PARTIE ===== -->
+    <!--
+        Superposé à toute la page (position: fixed, z-index élevé — voir style.css).
+        Caché par défaut, affiché par JavaScript quand toutes les questions sont épuisées.
+    -->
+    <div id="ecran-fin" class="ecran-fin" style="display: none;">
+        <div class="carte fin-carte">
+            <h2>Partie terminée !</h2>
+            <!-- Message personnalisé selon le score du joueur — rempli par JavaScript -->
+            <p id="message-fin"></p>
+            <!-- Classement final — construit par JavaScript depuis la réponse du serveur -->
+            <div id="classement-final"></div>
+            <!-- Bouton pour relancer une partie (redirige vers index.html) -->
+            <button id="btn-rejouer" class="btn-primaire">
+                Rejouer
+            </button>
+        </div>
+    </div>
+
+</div><!-- fin #page-jeu -->
+
+
+<!--
+    SCRIPTS JS — placés en fin de body (bonne pratique, cours JS partie 4 — slide 76)
+    script.js contient toute la logique du jeu.
+-->
+<script src="script.js"></script>
+
+</body>
+</html>

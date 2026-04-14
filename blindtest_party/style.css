@@ -1,0 +1,858 @@
+/* === IMPORTATION DES POLICES GOOGLE FONTS ===
+   Exo 2 : police de corps lisible et moderne
+   Orbitron : police décorative pour les titres (style techno/arcade)
+   (Cours CSS partie 3 — propriétés de police, font-family)
+*/
+@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Exo+2:ital,wght@0,400;0,600;0,700&display=swap");
+
+/* =============================================
+   BLINDTEST PARTY — Feuille de styles (style.css)
+   =============================================
+   Cours L3 Programmation Web — Université Sorbonne Paris Nord
+
+   Organisation de ce fichier :
+   1.  Variables CSS (couleurs, valeurs réutilisables)
+   2.  Reset et styles de base
+   3.  Page d'accueil
+   4.  Page de jeu — barre haute
+   5.  Page de jeu — zone principale
+   6.  Timer
+   7.  Lecteur audio + zone de réponse
+   8.  Feedback (bonne/mauvaise réponse)
+   9.  Classement
+   10. Chat
+   11. Écran de fin
+   12. Requêtes @media (responsive design)
+
+   Rappel du cours CSS (partie 3) :
+   - Un fichier CSS séparé = séparation fond (HTML) / forme (CSS)
+   - Les variables CSS (:root) permettent la cohérence visuelle
+   - Les sélecteurs : .classe, #id, balise, descendants
+   - Le modèle de boîte : margin, border, padding, background
+   - Les requêtes @media pour le responsive design
+============================================= */
+
+
+/* =============================================
+   1. VARIABLES CSS (:root)
+   =============================================
+   :root cible l'élément racine du document (= <html>).
+   On y définit des propriétés personnalisées (custom properties)
+   préfixées par "--". Elles sont réutilisables partout via var().
+   Avantage : modifier une couleur ici la change dans tout le site.
+   (Cours CSS partie 3 — slide 35)
+============================================= */
+:root {
+    /* Couleurs principales du thème sombre */
+    --couleur-fond:            #0d0d1a;    /* Fond de page très sombre */
+    --couleur-carte:           #14192e;    /* Fond des cartes */
+    --couleur-carte-bordure:   #1e2d54;    /* Bordure des cartes */
+
+    /* Couleur d'accentuation (rouge) — utilisée pour les boutons, titres */
+    --couleur-primaire:        #e83a5a;
+
+    /* Couleur de succès (vert) */
+    --couleur-vert:            #00c49a;
+
+    /* Couleur dorée — scores, temps, noms importants */
+    --couleur-accent:          #f0a500;
+
+    /* Texte */
+    --couleur-texte:           #d0d6e8;    /* Texte courant */
+    --couleur-texte-clair:     #ffffff;    /* Texte blanc (titres) */
+    --couleur-texte-discret:   #6b7a9b;    /* Texte secondaire, labels */
+
+    /* Effets */
+    --ombre-carte:  0 8px 30px rgba(0, 0, 0, 0.45);
+    --rayon-carte:  14px;                  /* Arrondi des coins */
+}
+
+
+/* =============================================
+   2. RESET ET STYLES DE BASE
+   =============================================
+   On remet à zéro les marges et paddings par défaut du navigateur
+   pour avoir un comportement cohérent entre Chrome, Firefox, etc.
+   box-sizing: border-box — les paddings ne grossissent pas les éléments.
+   (Cours CSS partie 3)
+============================================= */
+
+/* Sélecteur universel : s'applique à TOUS les éléments */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    /* Police : Exo 2 importée depuis Google Fonts dans le HTML */
+    font-family: 'Exo 2', 'Segoe UI', sans-serif;
+
+    background-color: var(--couleur-fond);
+    color: var(--couleur-texte);
+
+    /* Hauteur minimale = toute la fenêtre (100vh = 100% de la hauteur visible) */
+    min-height: 100vh;
+
+    /* Fond légèrement dégradé pour ajouter de la profondeur */
+    background-image: radial-gradient(
+        ellipse at 30% 0%,
+        #141830 0%,
+        #0d0d1a 60%
+    );
+}
+
+/* Style des liens par défaut */
+a {
+    color: var(--couleur-primaire);
+    text-decoration: none;
+}
+a:hover {
+    text-decoration: underline;
+}
+
+
+/* =============================================
+   3. COMPOSANTS COMMUNS AUX DEUX PAGES
+   =============================================
+
+   Les "cartes" sont des blocs de contenu délimités.
+   On définit leur style UNE SEULE FOIS, puis on les utilise partout.
+   (Principe DRY : Don't Repeat Yourself)
+============================================= */
+
+/* Carte générique */
+.carte {
+    background-color: var(--couleur-carte);
+
+    /* Bordure fine et arrondie */
+    border: 1px solid var(--couleur-carte-bordure);
+    border-radius: var(--rayon-carte);
+
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--ombre-carte);
+
+    /*
+       Transition CSS : les propriétés transform et box-shadow s'animent
+       en 0.2s quand elles changent (ex : au survol).
+       (Cours CSS partie 3 — propriétés de transition)
+    */
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Au survol d'une carte : légère élévation */
+.carte:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* Titres dans les cartes */
+.carte h2,
+.carte h3 {
+    color: var(--couleur-texte-clair);
+    margin-bottom: 16px;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+
+/* =============================================
+   CHAMPS DE FORMULAIRE
+   =============================================
+   Styles communs pour tous les <input type="text">
+   (Cours HTML — formulaires, cours CSS)
+============================================= */
+
+/* Champ texte générique */
+input[type="text"] {
+    width: 100%;
+    padding: 11px 15px;
+    background-color: #080810;
+    border: 2px solid var(--couleur-carte-bordure);
+    border-radius: 8px;
+    color: var(--couleur-texte-clair);
+    font-size: 1rem;
+    font-family: inherit; /* Hérite la police du body */
+
+    /* Animation de la bordure lors du focus */
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* :focus — pseudo-classe CSS : appliqué quand le champ a le focus clavier */
+input[type="text"]:focus {
+    outline: none;  /* Supprime le contour par défaut du navigateur */
+    border-color: var(--couleur-primaire);
+    box-shadow: 0 0 12px rgba(232, 58, 90, 0.3);
+}
+
+/* ::placeholder — texte affiché quand le champ est vide */
+input[type="text"]::placeholder {
+    color: #3a4668;
+}
+
+/* Champ désactivé (après envoi de la réponse) */
+input[type="text"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* =============================================
+   BOUTONS
+============================================= */
+
+/* Bouton principal (rouge) */
+.btn-primaire {
+    width: 100%;
+    padding: 13px;
+    margin-top: 12px;
+
+    /* Dégradé CSS : de la couleur primaire vers une variante plus sombre */
+    background: linear-gradient(135deg, var(--couleur-primaire), #b82e48);
+
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 1rem;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-primaire:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(232, 58, 90, 0.45);
+}
+
+/* :active — appliqué pendant le clic */
+.btn-primaire:active {
+    transform: translateY(0);
+}
+
+/* Bouton désactivé */
+.btn-primaire:disabled {
+    background: #2a3050;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Message d'erreur */
+.erreur {
+    color: var(--couleur-primaire);
+    font-size: 0.88rem;
+    margin-top: 6px;
+}
+
+/* Texte "Chargement..." ou texte discret */
+.chargement {
+    color: var(--couleur-texte-discret);
+    font-style: italic;
+    font-size: 0.88rem;
+}
+
+
+/* =============================================
+   4. PAGE D'ACCUEIL — HERO (en-tête visuel)
+   =============================================
+   Le "hero" est la section visuelle en haut de la page d'accueil.
+   (Cours CSS : propriétés de texte, alignement)
+============================================= */
+
+.hero {
+    text-align: center;
+    padding: 50px 20px 28px;
+}
+
+/* Titre principal du jeu */
+.titre-jeu {
+    font-family: 'Orbitron', monospace; /* Police décorative pour le titre du jeu */
+    font-size: 2.8rem;
+    font-weight: 900;
+    color: var(--couleur-texte-clair);
+    margin-bottom: 10px;
+
+    /* Dégradé de texte (CSS avancé) */
+    background: linear-gradient(120deg, #fff 30%, var(--couleur-primaire));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Sous-titre descriptif */
+.sous-titre {
+    color: var(--couleur-texte-discret);
+    font-size: 1.05rem;
+    max-width: 400px;
+    margin: 0 auto;
+    line-height: 1.5;
+}
+
+
+/* =============================================
+   5. PAGE D'ACCUEIL — LAYOUT
+   =============================================
+   La page d'accueil est centrée et limitée en largeur.
+============================================= */
+
+.conteneur-accueil {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 0 20px 40px;
+}
+
+/* Champ de formulaire avec son label */
+.champ {
+    margin-bottom: 14px;
+}
+
+.champ label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--couleur-texte-discret);
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+/*
+   Grille CSS pour les 2 cartes du bas (règles + joueurs).
+   CSS Grid : permet de disposer des éléments en lignes et colonnes.
+   On utilise 1 colonne sur mobile, 2 colonnes sur desktop (voir @media).
+   (Cours CSS partie 3 — responsive design)
+*/
+.grille-info {
+    display: grid;
+    grid-template-columns: 1fr; /* 1 colonne par défaut (mobile) */
+    gap: 0;
+}
+
+/* Liste des règles (numérotée = <ol>) */
+.liste-regles {
+    list-style: decimal; /* Numérotation */
+    padding-left: 18px;
+}
+
+.liste-regles li {
+    padding: 7px 0;
+    border-bottom: 1px solid var(--couleur-carte-bordure);
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+.liste-regles li:last-child {
+    border-bottom: none;
+}
+
+/* Liste des joueurs connectés */
+.liste-joueurs {
+    list-style: none; /* Pas de puces */
+    padding: 0;
+}
+
+.liste-joueurs li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--couleur-carte-bordure);
+    color: var(--couleur-vert);
+    font-size: 0.92rem;
+}
+
+.liste-joueurs li:last-child {
+    border-bottom: none;
+}
+
+.aucun-joueur {
+    color: var(--couleur-texte-discret);
+    font-size: 0.9rem;
+    font-style: italic;
+}
+
+
+/* =============================================
+   6. PAGE DE JEU — BARRE DU HAUT
+   =============================================
+   Flexbox CSS : permet d'aligner les éléments horizontalement
+   avec répartition automatique de l'espace.
+   justify-content: space-between → un élément à gauche, un au centre, un à droite.
+   (Cours CSS partie 3)
+============================================= */
+
+.barre-haut {
+    display: flex;
+    justify-content: space-between; /* Espace entre les 3 blocs */
+    align-items: center;            /* Centrage vertical */
+
+    padding: 14px 20px;
+    background-color: var(--couleur-carte);
+    border-bottom: 2px solid var(--couleur-primaire);
+    margin-bottom: 20px;
+    border-radius: var(--rayon-carte);
+}
+
+/* Petit titre dans la barre haute */
+.titre-petit {
+    font-size: 1.1rem;
+    color: var(--couleur-primaire);
+    font-weight: 700;
+}
+
+.info-joueur,
+.info-score {
+    font-size: 0.9rem;
+    color: var(--couleur-texte-discret);
+}
+
+/* Les valeurs dynamiques (pseudo, score) sont en gras et colorées */
+.info-joueur strong,
+.info-score strong {
+    color: var(--couleur-accent);
+    font-weight: 700;
+}
+
+
+/* =============================================
+   7. PAGE DE JEU — ZONE PRINCIPALE
+   =============================================
+   Flexbox pour placer les 2 colonnes côte à côte.
+   (Cours CSS partie 3 — flexbox)
+============================================= */
+
+/* Conteneur de la page de jeu */
+#page-jeu {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Zone de jeu : flex row — les colonnes se placent côte à côte */
+.zone-jeu {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start; /* Les colonnes ne s'étirent pas inutilement */
+}
+
+/* Colonne gauche (questions) — prend 2/3 de l'espace disponible */
+.colonne-jeu {
+    flex: 2;
+    min-width: 0; /* Correction flex : évite le dépassement de contenu */
+}
+
+/* Colonne droite (classement + chat) — prend 1/3 */
+.colonne-droite {
+    flex: 1;
+    min-width: 240px;
+}
+
+
+/* =============================================
+   8. NUMÉRO DE QUESTION ET TIMER
+   =============================================
+   La barre de timer est une <div> dont la largeur (width)
+   est modifiée en temps réel par JavaScript.
+============================================= */
+
+/* En-tête de la carte question */
+.question-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+/* "Question X / Y" */
+#numero-question {
+    color: var(--couleur-accent);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+/* Conteneur du timer (barre + chiffre) */
+.timer-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Piste de la barre de timer (fond gris) */
+.timer-barre {
+    width: 140px;
+    height: 7px;
+    background-color: #0a0a16;
+    border-radius: 4px;
+    overflow: hidden; /* Cache le remplissage qui dépasse */
+}
+
+/*
+   Remplissage animé de la barre.
+   JavaScript modifie style.width de 100% à 0% progressivement.
+   La transition CSS "linear" rend l'animation fluide.
+*/
+.timer-fill {
+    height: 100%;
+    width: 100%; /* Commence plein */
+    background: linear-gradient(90deg, var(--couleur-vert), var(--couleur-accent));
+    border-radius: 4px;
+    transition: width 1s linear; /* Transition 1s = 1 décrémentation du timer */
+}
+
+/*
+   Quand le temps est court (< 10s), JavaScript ajoute la classe "urgent".
+   Le sélecteur ".timer-fill.urgent" cible les éléments qui ont LES DEUX classes.
+   (Cours CSS — sélecteurs de classe combinés)
+*/
+.timer-fill.urgent {
+    background: linear-gradient(90deg, var(--couleur-primaire), #ff7070);
+}
+
+/* Affichage numérique du temps */
+.timer-texte {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--couleur-texte-clair);
+    min-width: 28px;
+    text-align: right;
+}
+
+
+/* =============================================
+   9. LECTEUR AUDIO ET ZONE DE RÉPONSE
+============================================= */
+
+/* Zone du lecteur audio */
+.audio-container {
+    margin-bottom: 20px;
+    padding: 14px;
+    background-color: #0a0a16;
+    border-radius: 8px;
+}
+
+.label-audio {
+    margin-bottom: 10px;
+    color: var(--couleur-texte-discret);
+    font-size: 0.85rem;
+}
+
+/* L'élément <audio> HTML5 — on lui applique une largeur de 100% */
+audio {
+    width: 100%;
+    border-radius: 8px;
+}
+
+/* Zone de saisie de la réponse */
+.zone-reponse {
+    margin-top: 12px;
+}
+
+/* Label de la zone de réponse */
+.label-reponse {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--couleur-texte-discret);
+    font-size: 0.85rem;
+}
+
+
+/* =============================================
+   10. FEEDBACK (bonne/mauvaise réponse)
+   =============================================
+   Le <div#feedback> reçoit une classe CSS selon le résultat.
+   JavaScript alterne entre .bonne-reponse et .mauvaise-reponse.
+   (Cours JS — classList.add(), classList.remove())
+============================================= */
+
+.feedback {
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+/* Classe ajoutée par JavaScript quand la réponse est correcte */
+.feedback.bonne-reponse {
+    /* rgba() = couleur RVB + transparence (alpha entre 0 et 1) */
+    background-color: rgba(0, 196, 154, 0.15);
+    border: 1px solid var(--couleur-vert);
+    color: var(--couleur-vert);
+}
+
+/* Classe ajoutée par JavaScript quand la réponse est incorrecte */
+.feedback.mauvaise-reponse {
+    background-color: rgba(232, 58, 90, 0.15);
+    border: 1px solid var(--couleur-primaire);
+    color: var(--couleur-primaire);
+}
+
+/* Carte des points gagnés */
+.points-carte {
+    text-align: center;
+    padding: 14px;
+}
+
+#message-points {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--couleur-accent);
+}
+
+
+/* =============================================
+   11. CLASSEMENT EN TEMPS RÉEL
+   =============================================
+   Tableau HTML (<table>) stylisé.
+   (Cours HTML partie 2 — tableaux)
+============================================= */
+
+.classement-carte {
+    margin-bottom: 16px;
+}
+
+/* Tableau des scores */
+.tableau-scores {
+    width: 100%;
+    border-collapse: collapse; /* Fusionne les bordures adjacentes des cellules */
+}
+
+/* En-têtes de colonnes */
+.tableau-scores th {
+    text-align: left;
+    padding: 7px 8px;
+    font-size: 0.78rem;
+    color: var(--couleur-texte-discret);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--couleur-carte-bordure);
+}
+
+/* Cellules de données */
+.tableau-scores td {
+    padding: 8px;
+    font-size: 0.88rem;
+    border-bottom: 1px solid rgba(30, 45, 84, 0.5);
+}
+
+/*
+   Sélecteur combiné : ligne ET classe "moi" → la ligne du joueur actuel.
+   JavaScript ajoute la classe "moi" à la ligne correspondant au pseudo stocké.
+   (Cours JS — comparaison de valeurs, manipulation du DOM)
+*/
+.tableau-scores tr.moi td {
+    color: var(--couleur-primaire);
+    font-weight: 600;
+}
+
+/*
+   Pseudo-classes :nth-child() — sélectionne les lignes par position.
+   ::before ajoute du contenu AVANT l'élément sans modifier le HTML.
+   (Cours CSS — pseudo-éléments)
+*/
+.tableau-scores tr:nth-child(1) td:first-child::before { content: "🥇 "; }
+.tableau-scores tr:nth-child(2) td:first-child::before { content: "🥈 "; }
+.tableau-scores tr:nth-child(3) td:first-child::before { content: "🥉 "; }
+
+
+/* =============================================
+   12. CHAT EN TEMPS RÉEL
+============================================= */
+
+/* Carte chat : hauteur fixe avec scroll interne */
+.chat-carte {
+    display: flex;
+    flex-direction: column; /* Les enfants s'empilent verticalement */
+    height: 300px;
+}
+
+/* Zone de défilement des messages */
+.zone-messages {
+    flex: 1; /* Prend tout l'espace disponible dans la carte */
+    overflow-y: auto; /* Active le défilement vertical si le contenu dépasse */
+    padding: 6px 0;
+    margin-bottom: 10px;
+
+    /* Personnalisation de la scrollbar (Firefox) */
+    scrollbar-width: thin;
+    scrollbar-color: var(--couleur-carte-bordure) transparent;
+}
+
+/* Un message dans le chat */
+.message-chat {
+    padding: 5px 0;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    border-bottom: 1px solid rgba(30, 45, 84, 0.3);
+}
+
+/* Nom de l'auteur du message */
+.message-chat .auteur {
+    color: var(--couleur-accent);
+    font-weight: 600;
+}
+
+/* Texte du message */
+.message-chat .texte {
+    color: var(--couleur-texte);
+}
+
+/* Messages système (notifications automatiques) — en italique et discrets */
+.message-chat.systeme .texte {
+    color: var(--couleur-texte-discret);
+    font-style: italic;
+}
+
+/* Zone d'envoi (input + bouton) */
+.chat-envoi {
+    display: flex;
+    gap: 8px;
+}
+
+/* Champ de saisie du message — flex: 1 = prend tout l'espace restant */
+.chat-envoi input {
+    flex: 1;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+}
+
+/* Bouton d'envoi du chat */
+.btn-chat {
+    padding: 8px 14px;
+    background-color: var(--couleur-primaire);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.2s ease;
+}
+
+.btn-chat:hover {
+    background-color: #c42d4a;
+}
+
+
+/* =============================================
+   13. ÉCRAN DE FIN DE PARTIE
+   =============================================
+   Un overlay (superposition) plein écran, affiché par JavaScript.
+   position: fixed → reste en place même si on scrolle.
+   z-index élevé → passe au-dessus de tout le reste.
+   (Cours CSS — positionnement)
+============================================= */
+
+.ecran-fin {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+
+    /* Fond semi-transparent noir */
+    background-color: rgba(0, 0, 0, 0.88);
+
+    /* Centrage de la carte de fin avec flexbox */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    z-index: 100; /* S'affiche par-dessus tous les autres éléments */
+}
+
+.fin-carte {
+    max-width: 480px;
+    width: 90%;
+    text-align: center;
+    border-color: var(--couleur-accent);
+}
+
+.fin-carte h2 {
+    font-size: 1.8rem;
+    color: var(--couleur-accent);
+    margin-bottom: 14px;
+}
+
+#message-fin {
+    color: var(--couleur-texte);
+    font-size: 1rem;
+    margin-bottom: 18px;
+    line-height: 1.5;
+}
+
+#classement-final {
+    margin: 16px 0;
+}
+
+#classement-final h3 {
+    color: var(--couleur-texte-clair);
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+
+/* =============================================
+   14. RESPONSIVE DESIGN — REQUÊTES @media
+   =============================================
+   Les requêtes @media permettent d'adapter la mise en page
+   selon les caractéristiques du navigateur (taille de l'écran).
+   Ici : on passe en mise en page colonne unique sur mobile.
+
+   Cours CSS partie 3 — slides 43 à 48.
+============================================= */
+
+/*
+   max-width: 768px → s'applique quand l'écran fait moins de 768px de large.
+   Typiquement les téléphones et petites tablettes.
+*/
+@media (max-width: 768px) {
+
+    /* Sur mobile, la zone de jeu passe en colonne verticale */
+    .zone-jeu {
+        flex-direction: column; /* Les colonnes s'empilent */
+    }
+
+    /* La colonne droite prend toute la largeur */
+    .colonne-droite {
+        min-width: 0;
+        width: 100%;
+    }
+
+    /* Titre du jeu plus petit sur mobile */
+    .titre-jeu {
+        font-size: 2rem;
+    }
+
+    /* Barre haute : on réduit le padding */
+    .barre-haut {
+        padding: 10px 14px;
+    }
+
+    .titre-petit {
+        font-size: 0.95rem;
+    }
+
+    /* Timer réduit sur mobile */
+    .timer-barre {
+        width: 80px;
+    }
+}
+
+/*
+   min-width: 640px → s'applique quand l'écran fait au moins 640px.
+   Sur desktop et tablette : les 2 cartes du bas s'affichent côte à côte.
+*/
+@media (min-width: 640px) {
+    /* Sur desktop, la grille des cartes passe en 2 colonnes */
+    .grille-info {
+        grid-template-columns: 1fr 1fr; /* 2 colonnes de taille égale */
+        gap: 20px;
+    }
+}

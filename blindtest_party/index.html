@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<!--
+    BlindTest Party — Page d'accueil (index.html)
+    =============================================
+    Cours L3 Programmation Web — Université Sorbonne Paris Nord
+    Étudiant(e)s : [Vos prénoms]
+
+    Cette page utilise :
+    - HTML5 pour la structure sémantique
+    - CSS externe (style.css) pour la mise en forme
+    - JavaScript (script.js) pour la logique côté client
+    - jQuery (bibliothèque JS) pour simplifier les requêtes AJAX
+    - PHP côté serveur (server.php) pour stocker et lire les données
+
+    Fonctionnement général :
+    1. Le joueur saisit son pseudo
+    2. Un clic sur "Rejoindre" envoie une requête POST à server.php
+    3. PHP enregistre le joueur dans joueurs.json
+    4. On redirige vers game.html pour commencer la partie
+-->
+<html lang="fr">
+<head>
+    <!-- Déclaration du codage UTF-8 pour gérer les accents -->
+    <meta charset="UTF-8">
+
+    <!-- Balise viewport : essentielle pour le responsive design (CSS3 @media) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Titre de l'onglet (balise obligatoire selon HTML5) -->
+    <title>BlindTest Party — Accueil</title>
+
+    <!-- Métadonnées utiles pour le référencement -->
+    <meta name="description" content="BlindTest multijoueur en temps réel — reconnais les musiques et grimpe au classement">
+    <meta name="author" content="Cours L3 Prog Web USPN">
+
+    <!-- Importation de la feuille de style CSS externe (bonne pratique : séparation fond/forme) -->
+    <link rel="stylesheet" href="style.css">
+
+    <!--
+        Importation de jQuery depuis un CDN (Content Delivery Network)
+        jQuery simplifie : la manipulation du DOM, les événements et les requêtes AJAX.
+        Cours jQuery partie 5 — on importe AVANT notre script qui l'utilise.
+
+        L'attribut integrity vérifie l'intégrité du fichier (SRI = Subresource Integrity)
+        L'attribut crossorigin est requis avec SRI
+    -->
+    <script
+        src="https://code.jquery.com/jquery-3.7.1.min.js"
+        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+        crossorigin="anonymous">
+    </script>
+</head>
+<body>
+
+<!-- =============================================
+     SECTION PRINCIPALE — PAGE D'ACCUEIL
+     Organisée en sections HTML5 sémantiques
+     ============================================= -->
+
+<!-- En-tête visuel de la page (balise <header> = sémantique HTML5) -->
+<header class="hero">
+    <!-- Titre principal h1 — on n'en utilise qu'un seul par page (bonne pratique) -->
+    <h1 class="titre-jeu">BlindTest Party</h1>
+    <!-- Sous-titre descriptif, sans jargon marketing -->
+    <p class="sous-titre">Reconnais les musiques, réponds vite, gagne des points.</p>
+</header>
+
+<!-- Zone principale de contenu (balise <main> — une seule par page selon HTML5) -->
+<main class="conteneur-accueil">
+
+    <!-- ===== CARTE : CONNEXION ===== -->
+    <!--
+        On utilise <section> pour regrouper un contenu cohérent (sémantique HTML5)
+        La classe "carte" définit le style commun (voir style.css)
+    -->
+    <section class="carte connexion-carte" aria-label="Formulaire de connexion">
+
+        <h2>Rejoindre une partie</h2>
+
+        <!--
+            Formulaire HTML5 (sans action= ni method= ici car on gère l'envoi en JS)
+            La balise <form> regroupe les champs de saisie liés entre eux.
+        -->
+        <form id="form-connexion">
+
+            <!-- Champ texte avec son label associé (attribut "for" = attribut "id" du champ) -->
+            <div class="champ">
+                <label for="pseudo">Ton pseudo :</label>
+                <input
+                    type="text"
+                    id="pseudo"
+                    name="pseudo"
+                    placeholder="Ex : MusicMaster42"
+                    maxlength="20"
+                    autocomplete="off"
+                    required
+                >
+            </div>
+
+            <!-- Message d'erreur — caché par défaut, affiché par JavaScript si besoin -->
+            <p id="erreur-pseudo" class="erreur" style="display: none;">
+                Le pseudo doit faire entre 2 et 20 caractères.
+            </p>
+
+            <!--
+                Bouton de soumission.
+                type="submit" → déclenche l'événement "submit" du formulaire parent.
+                On évite onclick= directement dans le HTML (mauvaise pratique).
+            -->
+            <button type="submit" id="btn-rejoindre" class="btn-primaire">
+                Rejoindre la partie
+            </button>
+
+        </form>
+    </section>
+
+    <!-- Conteneur pour les deux cartes du bas : règles + joueurs côte à côte sur desktop -->
+    <div class="grille-info">
+
+        <!-- ===== CARTE : RÈGLES DU JEU ===== -->
+        <section class="carte regles-carte" aria-label="Règles du jeu">
+            <h3>Comment jouer</h3>
+            <!-- Liste ordonnée : les étapes sont dans un ordre logique -->
+            <ol class="liste-regles">
+                <li>Écoute l'extrait musical qui se lance automatiquement.</li>
+                <li>Tape le nom de l'artiste ou du titre dans le champ de réponse.</li>
+                <li>Tu as <strong>30 secondes</strong> par question.</li>
+                <li>Répondre vite rapporte plus de points (bonus de rapidité).</li>
+                <li>Le joueur avec le plus de points à la fin gagne.</li>
+            </ol>
+        </section>
+
+        <!-- ===== CARTE : JOUEURS CONNECTÉS ===== -->
+        <!--
+            Cette section est mise à jour en temps réel par JavaScript
+            toutes les 5 secondes (polling = interrogation régulière du serveur).
+        -->
+        <section class="carte joueurs-carte" aria-label="Joueurs en ligne">
+            <h3>Joueurs en ligne</h3>
+            <!--
+                Ce <div> est vide au chargement.
+                jQuery le remplit dynamiquement via une requête AJAX vers server.php.
+            -->
+            <div id="liste-joueurs-accueil">
+                <!-- Texte affiché pendant le chargement initial -->
+                <p class="chargement">Chargement...</p>
+            </div>
+        </section>
+
+    </div><!-- fin .grille-info -->
+
+</main><!-- fin <main> -->
+
+<!--
+    =====================================================
+    SCRIPTS JAVASCRIPT
+    =====================================================
+    On place les scripts EN FIN DE BODY pour deux raisons :
+    1. La page s'affiche plus vite (le navigateur ne bloque pas sur le JS)
+    2. Le DOM est déjà construit quand le JS s'exécute
+    (Cours JS partie 4 — slide 76)
+-->
+
+<!-- Notre script principal (ne dépend pas de la page, commun aux deux pages) -->
+<script src="script.js"></script>
+
+<!--
+    Script spécifique à la page d'accueil.
+    On le place APRÈS script.js car il appelle des fonctions définies dans script.js.
+
+    On utilise jQuery ($) pour :
+    - Attendre que le DOM soit chargé : $(document).ready()
+    - Intercepter la soumission du formulaire : $('#form-connexion').on('submit', ...)
+    - Faire des requêtes AJAX : $.ajax() ou $.post()
+    (Cours jQuery partie 5)
+-->
+<script>
+/*
+ * Exécuté quand le DOM est entièrement chargé.
+ * Équivalent jQuery de : window.addEventListener('load', () => { ... });
+ * (Cours jQuery — slide 12)
+ */
+$(document).ready(function() {
+
+    // Chargement initial de la liste des joueurs connectés
+    chargerJoueursAccueil();
+
+    /*
+     * On intercepte la soumission du formulaire avec jQuery.
+     * Utiliser 'submit' plutôt que 'click' sur le bouton est une meilleure pratique :
+     * cela gère aussi la touche Entrée.
+     *
+     * e.preventDefault() empêche le rechargement de la page (comportement par défaut
+     * d'un formulaire HTML soumis sans action= JS).
+     */
+    $('#form-connexion').on('submit', function(e) {
+        e.preventDefault(); // On empêche le rechargement de la page
+        rejoindrePartie();  // On appelle notre fonction métier
+    });
+
+    /*
+     * Rafraîchissement automatique de la liste des joueurs toutes les 5 secondes.
+     * setInterval(fonction, delai_ms) — répète la fonction indéfiniment.
+     * (Cours JS partie 4)
+     */
+    setInterval(chargerJoueursAccueil, 5000);
+
+});
+
+/*
+ * FONCTION : rejoindrePartie()
+ * ----------------------------
+ * Lit le pseudo saisi, le valide, puis envoie une requête POST
+ * à server.php pour enregistrer le joueur.
+ * Si le serveur répond avec succes:true, on redirige vers game.html.
+ *
+ * Utilisation de fetch() — requête HTTP asynchrone (AJAX natif ES6).
+ * Le serveur PHP répond en JSON.
+ * (Cours PHP partie 6 — formulaires POST + JSON)
+ */
+function rejoindrePartie() {
+
+    // On récupère la valeur du champ pseudo et on supprime les espaces inutiles
+    let pseudo = $('#pseudo').val().trim();
+
+    // Validation côté client : le pseudo doit faire entre 2 et 20 caractères
+    if (pseudo.length < 2 || pseudo.length > 20) {
+        // On affiche le message d'erreur (jQuery : show() = style.display = 'block')
+        $('#erreur-pseudo').show();
+        return; // On arrête l'exécution de la fonction
+    }
+
+    // Si la validation passe, on cache le message d'erreur
+    $('#erreur-pseudo').hide();
+
+    /*
+     * On sauvegarde le pseudo dans le localStorage du navigateur.
+     * Cela permet de le retrouver sur game.html sans repasser par l'URL.
+     * localStorage est un stockage clé/valeur côté client, persistant.
+     * (Similaire aux cookies, mais sans date d'expiration par défaut)
+     */
+    localStorage.setItem('pseudo', pseudo);
+
+    /*
+     * Requête AJAX en POST vers server.php.
+     * On envoie le pseudo en JSON dans le corps de la requête.
+     *
+     * fetch() retourne une Promise (objet asynchrone).
+     * .then() s'exécute quand le serveur répond.
+     * .catch() s'exécute en cas d'erreur réseau.
+     *
+     * (Cours JS partie 4 — callbacks et fonctions anonymes)
+     */
+    fetch('server.php?action=rejoindre', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pseudo: pseudo }) // On convertit l'objet JS en chaîne JSON
+    })
+    .then(function(response) {
+        // On convertit la réponse HTTP en objet JavaScript
+        return response.json();
+    })
+    .then(function(data) {
+        if (data.succes) {
+            // Le serveur a enregistré le joueur → on va sur la page de jeu
+            window.location.href = 'game.html';
+        } else {
+            // Le serveur a retourné une erreur (pseudo invalide côté serveur)
+            alert('Erreur : ' + data.message);
+        }
+    })
+    .catch(function(err) {
+        // Erreur réseau : le serveur PHP n'est pas accessible
+        alert('Impossible de contacter le serveur. Vérifie que PHP est lancé (XAMPP/WAMP).');
+        console.error('Erreur fetch :', err);
+    });
+}
+
+/*
+ * FONCTION : chargerJoueursAccueil()
+ * ------------------------------------
+ * Effectue une requête GET vers server.php pour récupérer la liste
+ * des joueurs connectés, puis met à jour le DOM.
+ *
+ * Utilisation de $.ajax() de jQuery (alternative à fetch natif).
+ * (Cours jQuery partie 5)
+ */
+function chargerJoueursAccueil() {
+
+    /*
+     * $.ajax() — requête AJAX jQuery.
+     * 'GET' est la méthode par défaut, on la précise pour la clarté.
+     * success: callback appelé si le serveur répond avec succès (code 200).
+     * error: callback appelé en cas d'échec réseau.
+     */
+    $.ajax({
+        url: 'server.php?action=joueurs',
+        method: 'GET',
+        dataType: 'json', // jQuery va parser automatiquement la réponse JSON
+        success: function(data) {
+
+            let div = $('#liste-joueurs-accueil');
+
+            if (data.joueurs && data.joueurs.length > 0) {
+                /*
+                 * Construction d'une liste HTML avec les pseudos.
+                 * On utilise une liste non ordonnée <ul> — sémantiquement correcte
+                 * pour une liste de joueurs sans ordre particulier.
+                 * (Cours HTML partie 2)
+                 */
+                let html = '<ul class="liste-joueurs">';
+                $.each(data.joueurs, function(index, joueur) {
+                    // $.each() — itération jQuery sur un tableau (comme forEach)
+                    html += '<li>' + joueur.pseudo + '</li>';
+                });
+                html += '</ul>';
+
+                // On met à jour le contenu du div (jQuery : .html())
+                div.html(html);
+            } else {
+                div.html('<p class="aucun-joueur">Aucun joueur connecté pour l\'instant.</p>');
+            }
+        },
+        error: function() {
+            // Erreur silencieuse : on ne perturbe pas l'affichage si le serveur ne répond pas
+            console.log('Impossible de charger les joueurs.');
+        }
+    });
+}
+</script>
+
+</body>
+</html>
